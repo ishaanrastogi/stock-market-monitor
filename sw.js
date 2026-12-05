@@ -1,5 +1,5 @@
 // Offline support: app shell from cache, data always tried fresh first.
-const CACHE = "mm-v5";
+const CACHE = "mm-v6";
 const SHELL = ["./", "index.html", "style.css", "app.js", "nova.js", "lock.js", "manifest.webmanifest", "assets/icon.svg"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener("activate", (e) => {
