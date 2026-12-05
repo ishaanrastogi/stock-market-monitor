@@ -262,13 +262,22 @@ table.calls th { color: var(--text-secondary); font-weight: 500; }
 html.locked body > *:not(.lock) { display: none !important; }
 html.locked body { padding: 0; }
 .lock { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 20px;
-  background: radial-gradient(circle at 50% 20%, #3a1550, #0f0a1a 70%); color: #f3eaff; }
+  background: radial-gradient(circle at 30% 0%, #12452a 0%, transparent 55%), radial-gradient(circle at 100% 100%, #10264a 0%, transparent 60%), #0b0f14; color: #eef3f7; overflow-y: auto; }
 .lock-box { width: 100%; max-width: 320px; text-align: center; }
 .lock-box.shake { animation: shake .35s; }
 @keyframes shake { 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
-.lock-face { width: 88px; height: 88px; border-radius: 50%; border: 3px solid #ff6eb4; object-fit: cover; box-shadow: 0 0 24px rgba(194,31,178,.5); }
-.lock h1 { margin: 14px 0 4px; font-size: 22px; }
-.lock .muted { color: #c9b3e0; margin: 0 0 16px; }
-.lock input { width: 100%; text-align: center; font-size: 26px; letter-spacing: .4em; padding: 12px; border-radius: 14px; border: 1px solid #5a3570; background: #1a1128; color: #fff; }
-.lock-err { min-height: 20px; color: #ff8a8a; font-size: 13px; margin: 8px 0; }
-.lock button { width: 100%; padding: 13px; border: 0; border-radius: 14px; font: inherit; font-weight: 700; color: #fff; cursor: pointer; background: linear-gradient(135deg, #7b21ca, #c21fb2); }
+.lock-clock { font-size: 64px; font-weight: 300; letter-spacing: -.02em; line-height: 1; font-variant-numeric: tabular-nums; }
+.lock-date { font-size: 15px; color: #a9b6c2; margin: 6px 0 22px; }
+.lock-logo { width: 56px; height: 56px; border-radius: 14px; box-shadow: 0 6px 20px rgba(10,172,35,.25); }
+.lock h1 { margin: 10px 0 2px; font-size: 18px; font-weight: 650; }
+.lock .muted { color: #a9b6c2; margin: 0 0 12px; font-size: 13px; }
+.lock-dots { display: flex; justify-content: center; gap: 12px; height: 14px; margin-bottom: 4px; }
+.lock-dots i { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid #cfd8e0; }
+.lock-dots i.on { background: #eef3f7; }
+.lock input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.lock-err { min-height: 18px; color: #ff8a8a; font-size: 13px; margin: 8px 0; }
+.lock-pad { display: grid; grid-template-columns: repeat(3, 72px); gap: 14px 22px; justify-content: center; margin-top: 4px; }
+.lock-pad button { width: 72px; height: 72px; border-radius: 50%; border: 0; background: rgba(255,255,255,.1); color: #fff; font: inherit; font-size: 28px; font-weight: 400; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.lock-pad button:active { background: rgba(255,255,255,.28); }
+.lock-pad button[data-k="⌫"] { background: transparent; font-size: 24px; }
+@media (max-height: 700px) { .lock-clock { font-size: 48px; } .lock-pad button { width: 62px; height: 62px; } .lock-pad { grid-template-columns: repeat(3, 62px); gap: 10px 20px; } .lock-date { margin-bottom: 12px; } }

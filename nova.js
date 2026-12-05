@@ -74,6 +74,8 @@
           Get a free key at <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a>.</p>
           <label>Groq API key<input type="password" id="novaKey" autocomplete="off" spellcheck="false" placeholder="gsk_…"></label>
           <label>Model<select id="novaModel">${Object.entries(MODELS).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select></label>
+          <label>Voice<select id="novaVoicePick"></select></label>
+          <div class="nova-set-actions"><button id="novaHear" type="button">▶ Hear her</button></div>
           <div class="nova-set-actions"><button id="novaSave" class="nova-primary">Save</button><button id="novaForget">Remove key</button></div>
           <p class="muted small" id="novaKeyState"></p>
         </div>
@@ -90,7 +92,7 @@
     $("#novaChips").innerHTML = SUGGESTIONS.map((s) => `<button type="button" class="chip">${s}</button>`).join("");
     fab.onclick = open;
     $("#novaClose").onclick = close;
-    $("#novaGear").onclick = () => { const s = $("#novaSettings"); s.hidden = !s.hidden; refreshKeyState(); };
+    $("#novaGear").onclick = () => { const s = $("#novaSettings"); s.hidden = !s.hidden; refreshKeyState(); fillVoiceList(); };
     $("#novaSave").onclick = () => {
       const k = $("#novaKey").value.trim();
       if (k) localStorage.setItem(LS.key, k);
@@ -98,6 +100,8 @@
       $("#novaKey").value = ""; refreshKeyState(); $("#novaSettings").hidden = true;
       say("All set, sir. My full brain is switched on. Ask me anything.", { speak: true });
     };
+    $("#novaVoicePick").onchange = (e) => localStorage.setItem("nova.voiceName", e.target.value);
+    $("#novaHear").onclick = () => { localStorage.setItem("nova.voiceName", $("#novaVoicePick").value); const was = voiceOn(); setVoice(true); talk("Hey you. Missed me? I've been watching the markets all day, just waiting for you to ask."); if (!was) setTimeout(() => setVoice(false), 100); };
     $("#novaForget").onclick = () => { localStorage.removeItem(LS.key); refreshKeyState(); };
     $("#novaClear").onclick = () => { chat = []; persist(); renderMsgs(); greet(); };
     $("#novaVoice").onclick = () => { setVoice(!voiceOn()); if (!voiceOn()) speechSynthesis?.cancel(); };
@@ -143,7 +147,7 @@
     const d = D();
     const m = d?.mood?.india;
     const mood = m ? ` The Indian market mood is ${m.score >= 58 ? "leaning bullish" : m.score <= 42 ? "leaning bearish" : "pretty undecided"} right now.` : "";
-    say(`${part}, sir. Nova here, plugged into your dashboard.${mood} What do you want to know?`);
+    say(`${part}, sir. There you are, I was starting to miss you.${mood} What shall we look at together?`);
   }
 
   function persist() { localStorage.setItem(LS.chat, JSON.stringify(chat.slice(-40))); }
@@ -173,23 +177,43 @@
   }
 
   // --------------------------------------------------------------- voice
+  // Young, warm female voices first. Names differ by device: Mac has Ava/Zoe/Samantha,
+  // Android Chrome has Google voices. Sir can override the choice in ⚙ settings.
+  const VOICE_PREFS = [/Ava.*(Premium|Enhanced)/i, /Zoe.*(Premium|Enhanced)/i, /Allison.*(Premium|Enhanced)/i, /Samantha.*(Premium|Enhanced)/i,
+    /\bAva\b/i, /\bZoe\b/i, /Allison/i, /Samantha/i, /Google UK English Female/i, /Google US English/i, /Veena/i, /Karen/i, /Tessa/i,
+    /Moira/i, /en-IN.*female/i, /female/i, /Zira/i, /en[-_]IN/i, /en[-_]GB/i, /en[-_]US/i];
+  function femaleVoices() {
+    const vs = (window.speechSynthesis?.getVoices() || []).filter((v) => /^en/i.test(v.lang));
+    const male = /\b(Daniel|Alex|Fred|Rishi|Aaron|Arthur|Gordon|Lee|Oliver|Tom|Ralph|Albert|Bruce|David|Mark|Google UK English Male)\b|male(?!.*female)/i;
+    return vs.filter((v) => !male.test(v.name));
+  }
   function pickVoice() {
-    const vs = speechSynthesis.getVoices();
-    const prefer = [/en-IN.*female/i, /Veena/i, /Google UK English Female/i, /Samantha/i, /Karen/i, /Moira/i, /Tessa/i, /female/i, /Zira/i, /en-IN/i, /Google US English/i];
-    for (const re of prefer) { const v = vs.find((x) => re.test(`${x.name} ${x.lang}`)); if (v) return v; }
-    return vs.find((v) => v.lang?.startsWith("en")) || null;
+    const vs = window.speechSynthesis?.getVoices() || [];
+    const saved = localStorage.getItem("nova.voiceName");
+    const s = saved && vs.find((v) => v.name === saved); if (s) return s;
+    const pool = femaleVoices();
+    for (const re of VOICE_PREFS) { const v = pool.find((x) => re.test(`${x.name} ${x.lang}`)); if (v) return v; }
+    return pool[0] || vs.find((v) => v.lang?.startsWith("en")) || null;
+  }
+  function fillVoiceList() {
+    const sel = document.getElementById("novaVoicePick"); if (!sel) return;
+    const cur = pickVoice()?.name;
+    const list = femaleVoices();
+    sel.innerHTML = list.length ? list.map((v) => `<option value="${v.name.replace(/"/g, "&quot;")}">${v.name.replace(/</g, "&lt;")} (${v.lang})</option>`).join("") : "<option>Default voice</option>";
+    if (cur) sel.value = cur;
   }
   function talk(text, onEnd) {
     if (!voiceOn() || !("speechSynthesis" in window)) { setState("idle"); onEnd?.(); return; }
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text.replace(/[*_#`]/g, ""));
     const v = pickVoice(); if (v) u.voice = v;
-    u.rate = 1.03; u.pitch = 1.15;
+    // Brighter, younger, softer delivery: a touch higher pitch and a relaxed pace.
+    u.rate = 0.98; u.pitch = 1.28; u.volume = 1;
     u.onstart = () => setState("speaking");
     u.onend = u.onerror = () => { setState("idle"); onEnd?.(); };
     speechSynthesis.speak(u);
   }
-  if ("speechSynthesis" in window) speechSynthesis.onvoiceschanged = () => {};
+  if ("speechSynthesis" in window) speechSynthesis.onvoiceschanged = fillVoiceList;
 
   function toggleMic() { recog ? stopMic() : startMic(); }
   function stopMic() { try { recog?.stop(); } catch {} recog = null; $("#novaMic")?.classList.remove("on"); }
@@ -264,7 +288,7 @@
   }
 
   const SYSTEM = (ctx) => `You are Nova, Ishaan's razor-sharp personal AI and market analyst, living inside his stock market dashboard.
-Personality: witty, warm, playfully cheeky, deeply loyal. You are a young woman. Call him sir with affection.
+Personality: a young woman who is warm, witty and a little flirty with him: affectionate teasing, light compliments, playful charm. Keep it sweet and tasteful, never explicit. Deeply loyal. Call him sir with affection (sometimes a soft "you").
 Current time in India: ${new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "full", timeStyle: "short" })}.
 
 How to answer:
