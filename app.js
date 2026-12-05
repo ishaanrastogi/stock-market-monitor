@@ -388,6 +388,9 @@
   window.addEventListener("popstate", () => { if (!$("#sheet").hidden) closeSheet(true); });
   document.addEventListener("visibilitychange", () => { if (!document.hidden && DATA && Date.now() - new Date(DATA.generated_at) > 3 * 3600e3) load(); });
 
+  // Read-only view of the data for Nova (nova.js)
+  window.MarketData = { get: () => DATA, track: () => TRACK, openAsset: () => (state.asset ? byId[state.asset]?.name : null) };
+
   const savedTheme = localStorage.getItem("theme"); if (savedTheme) document.documentElement.dataset.theme = savedTheme;
   setTab(localStorage.getItem("tab") || "india");
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
