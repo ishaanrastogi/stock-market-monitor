@@ -142,8 +142,8 @@
     const part = h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
     const d = D();
     const m = d?.mood?.india;
-    const mood = m ? (m.score >= 58 ? "leaning bullish" : m.score <= 42 ? "leaning bearish" : "pretty undecided") : "loading";
-    say(`${part}, sir. Nova here, plugged into your dashboard. The Indian market mood is ${mood} right now. What do you want to know?`);
+    const mood = m ? ` The Indian market mood is ${m.score >= 58 ? "leaning bullish" : m.score <= 42 ? "leaning bearish" : "pretty undecided"} right now.` : "";
+    say(`${part}, sir. Nova here, plugged into your dashboard.${mood} What do you want to know?`);
   }
 
   function persist() { localStorage.setItem(LS.chat, JSON.stringify(chat.slice(-40))); }
