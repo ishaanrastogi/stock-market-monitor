@@ -140,18 +140,20 @@ WAR_FEEDS = [
 
 # A headline counts as war/conflict news if it matches WAR_WORDS and none of WAR_EXCLUDE.
 WAR_WORDS = r"\b(war|wars|warfare|military|missile|missiles|airstrikes?|air strikes?|drone attacks?|drone strikes?|troops|soldiers|army|armed forces|ceasefire|cease-fire|truce|invasion|invade[sd]?|shelling|artillery|border clash|clashes|terror attack|terrorists?|militants?|insurgents?|nuclear threat|hostilities|bombing|bombed|bombardment|naval|warships?|frontline|offensive|counter-offensive|hostages?|killed in (an? )?(attack|strike)|retaliat\w*|escalat\w*|conflict)\b"
-WAR_EXCLUDE = r"\b(price war|trade war|tariff war|talent war|war of words|star wars|bidding war|format war|console war|war room|warner|cold war-era cinema)\b"
+WAR_EXCLUDE = r"\b(price war|trade war|tariff war|talent war|war of words|poster war|star wars|bidding war|format war|console war|war room|warner|cold war-era cinema|firing squad)\b"
+# Reference sites that Google News returns for "war" but which are not news
+WAR_SOURCE_BLOCK = {"Britannica", "Wikipedia", "History.com", "HISTORY", "Encyclopedia.com", "World History Encyclopedia"}
 
 WAR_THEMES = {
     "Russia–Ukraine": ["russia", "ukrain", "kyiv", "kiev", "moscow", "putin", "zelensky", "kremlin", "donbas", "crimea"],
     "Middle East": ["middle east", "israel", "gaza", "hamas", "hezbollah", "iran", "tehran", "lebanon", "houthi", "red sea", "yemen", "syria", "west bank", "idf"],
-    "India–Pakistan": ["pakistan", "kashmir", " loc ", "line of control", "islamabad", "pok ", "jammu"],
+    "Pakistan & Kashmir": ["pakistan", "kashmir", " loc ", "line of control", "islamabad", "pok ", "jammu"],
     "India–China": ["lac", "ladakh", "arunachal", "galwan", "doklam", "china border", "chinese troops"],
     "Taiwan & S. China Sea": ["taiwan", "south china sea", "philippine"],
     "Korea": ["north korea", "pyongyang", "kim jong"],
     "Africa": ["sudan", "congo", "sahel", "somalia", "ethiopia", "libya", "nigeria"],
 }
-INDIA_WORDS = ["india", "indian", "kashmir", "pakistan", "ladakh", "arunachal", "manipur", "naxal", "maoist", " lac", " loc ",
+INDIA_WORDS = ["india", "indian", "kashmir", "ladakh", "uttarakhand", "assam", "bengal", "mumbai", "delhi", "bjp", "congress", "chhattisgarh", "arunachal", "manipur", "naxal", "maoist", " lac", " loc ",
                "iaf", "drdo", "rajnath", "new delhi", "jammu", "punjab border", "bsf", "crpf", "indian army", "indian navy"]
 MARKET_ANGLE = {
     "Oil": ["oil", "crude", "brent", "opec", "strait of hormuz", "tanker", "red sea", "shipping"],

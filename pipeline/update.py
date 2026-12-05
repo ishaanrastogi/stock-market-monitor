@@ -19,7 +19,7 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).parent))
 from config import (ASSETS, ATTACK_WORDS, CALMING, CONTEXT, DERIVED, ESCALATION, INDIA_WORDS, KEYWORDS, MARKET_ANGLE, NEWS_FEEDS,  # noqa: E402
-                    WAR_EXCLUDE, WAR_FEEDS, WAR_THEMES, WAR_WORDS)
+                    WAR_EXCLUDE, WAR_FEEDS, WAR_SOURCE_BLOCK, WAR_THEMES, WAR_WORDS)
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
@@ -283,6 +283,8 @@ def fetch_news(demo: bool) -> tuple[list[dict], list[dict]]:
             continue
         from_war_feed = topic.startswith("war:")
         war_hit = is_war(title)
+        if war_hit and src in WAR_SOURCE_BLOCK:
+            continue
         if from_war_feed and not war_hit:
             continue  # broad world feeds: keep only real conflict stories
         bucket = "war" if war_hit else "mkt"
@@ -323,13 +325,26 @@ def news_sentiment(items: list[dict], key: str | None = None, topic: str | None 
 
 
 def war_summary(items: list[dict]) -> dict:
+    """Summarise conflict news. Tension compares today's escalation-vs-calming balance with
+    previous days (once there are 10+ days of history); before that it uses a fixed scale,
+    since conflict news always leans negative."""
     now = datetime.now(timezone.utc)
     recent = [i for i in items if (now - datetime.fromisoformat(i["published"])).total_seconds() < 86400]
     neg = [i for i in recent if i["tone"] < 0]
     neg_share = len(neg) / len(recent) if recent else 0.0
     # Tension 0-100: half from how negative the last day's conflict headlines are, half from how many there are.
     calm_share = sum(1 for i in recent if i["tone"] > 0) / len(recent) if recent else 0.0
-    tension = round(100 * max(0.0, min(1.0, 0.55 * neg_share - 0.25 * calm_share + 0.45 * min(1.0, len(recent) / 80) + 0.1)))
+    raw = neg_share - calm_share
+    hist_path = DATA / "war_history.json"
+    hist = json.loads(hist_path.read_text()) if hist_path.exists() else {}
+    hist[datetime.now(IST).strftime("%Y-%m-%d")] = round(raw, 4)
+    hist = dict(sorted(hist.items())[-90:])
+    hist_path.write_text(json.dumps(hist, separators=(",", ":")))
+    past = list(hist.values())[:-1]
+    if len(past) >= 10:
+        tension = round(100 * sum(v <= raw for v in past) / len(past))
+    else:
+        tension = round(max(0.0, min(100.0, 50 + 100 * (raw - 0.35))))
     themes: dict[str, int] = {}
     for i in items:
         for t in i["themes"]:
@@ -338,6 +353,7 @@ def war_summary(items: list[dict]) -> dict:
         "tension": tension, "count_24h": len(recent), "escalation_share": round(neg_share, 3), "calming_share": round(calm_share, 3),
         "india": sum(1 for i in items if i["region"] == "india"), "global": sum(1 for i in items if i["region"] == "global"),
         "themes": dict(sorted(themes.items(), key=lambda kv: -kv[1])), "items": items,
+        "tension_method": "vs last %d days" % len(past) if len(past) >= 10 else "fixed scale (history building)",
     }
 
 
