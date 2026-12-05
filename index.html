@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Stock Market Monitor</title>
+<meta name="description" content="Daily India, global, gold and silver market monitor with news-driven predictions.">
+<meta name="theme-color" content="#121417">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/icon-192.png">
+<link rel="stylesheet" href="style.css">
+<script src="assets/vendor/lightweight-charts.standalone.production.js" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body>
+<header class="topbar">
+  <div>
+    <h1>Market Monitor</h1>
+    <p class="muted small" id="updated">Loading…</p>
+  </div>
+  <div class="top-actions">
+    <button class="icon-btn" id="themeBtn" aria-label="Switch light or dark theme" title="Theme">◐</button>
+    <button class="icon-btn" id="refreshBtn" aria-label="Reload data" title="Reload">↻</button>
+  </div>
+</header>
+
+<div id="demoBanner" class="banner" hidden>Showing demo data. Real data appears after the first daily update runs.</div>
+
+<section class="moods" id="moods" aria-label="Market mood"></section>
+
+<main>
+  <section class="view" id="view-india" data-view="india">
+    <h2>Indian indices</h2>
+    <div class="grid cards" id="indiaIndices"></div>
+    <div class="section-head">
+      <h2>Stocks heatmap</h2>
+      <div class="seg" role="tablist" id="heatMode">
+        <button class="on" data-mode="change">Today</button>
+        <button data-mode="prob">Tomorrow's odds</button>
+      </div>
+    </div>
+    <div class="heatmap" id="heatmap"></div>
+    <div class="heat-legend" id="heatLegend"></div>
+    <div class="section-head">
+      <h2>Stocks</h2>
+      <select id="sortStocks" aria-label="Sort stocks">
+        <option value="prob">Most likely up</option>
+        <option value="probdown">Most likely down</option>
+        <option value="change">Biggest gainers</option>
+        <option value="changedown">Biggest losers</option>
+        <option value="name">Name</option>
+      </select>
+    </div>
+    <div class="list" id="indiaStocks"></div>
+  </section>
+
+  <section class="view" id="view-global" data-view="global" hidden>
+    <h2>World markets today</h2>
+    <div class="bars" id="globalBars"></div>
+    <h2>Markets</h2>
+    <div class="list" id="globalList"></div>
+    <h2>Fear gauges</h2>
+    <div class="grid stats" id="contextStats"></div>
+  </section>
+
+  <section class="view" id="view-metals" data-view="metals" hidden>
+    <h2>Gold &amp; silver</h2>
+    <div class="grid cards" id="metalCards"></div>
+    <div class="grid stats" id="metalStats"></div>
+    <p class="muted small">Rupee prices are the international price converted at today's USD/INR rate. They leave out Indian import duty and GST, so MCX and jeweller rates are higher.</p>
+  </section>
+
+  <section class="view" id="view-news" data-view="news" hidden>
+    <h2>News pulse</h2>
+    <div class="sentbar" id="sentBar"></div>
+    <div class="chips" id="newsFilters">
+      <button class="chip on" data-f="all">All</button>
+      <button class="chip" data-f="india">India</button>
+      <button class="chip" data-f="global">Global</button>
+      <button class="chip" data-f="metal">Gold &amp; silver</button>
+      <button class="chip" data-f="pos">▲ Positive</button>
+      <button class="chip" data-f="neg">▼ Negative</button>
+    </div>
+    <ul class="news" id="newsList"></ul>
+  </section>
+
+  <section class="view" id="view-accuracy" data-view="accuracy" hidden>
+    <h2>How right have the predictions been?</h2>
+    <div class="grid stats" id="liveStats"></div>
+    <p class="muted small" id="liveNote"></p>
+    <div class="section-head">
+      <h2>Tested on the last year</h2>
+      <div class="seg" id="accHorizon">
+        <button class="on" data-h="h1">Next day</button>
+        <button data-h="h5">Next 5 days</button>
+      </div>
+    </div>
+    <p class="muted small">Each model was trained on older data, then scored on the most recent ~250 trading days it had never seen. The grey tick is a lazy guess (always calling the usual direction). A model is only useful where its dot beats the tick.</p>
+    <div class="legend" id="accLegend"></div>
+    <div class="dotplot" id="accPlot"></div>
+    <h2>Recent calls</h2>
+    <div class="table-wrap"><table class="calls" id="callsTable"></table></div>
+  </section>
+
+  <footer class="disclaimer">
+    <p><strong>Not financial advice.</strong> Predictions are probabilities from statistical models and news sentiment. Markets are noisy; no model is right every day. Use this to learn and to spot trends, not to bet money you can't afford to lose.</p>
+    <p class="muted small">Data: Yahoo Finance prices; headlines from Economic Times, Moneycontrol, Livemint, Business Standard, BusinessLine, CNBC and Google News. Updates twice a day on trading days.</p>
+  </footer>
+</main>
+
+<nav class="tabbar" aria-label="Sections">
+  <button class="on" data-tab="india"><span aria-hidden="true">🇮🇳</span>India</button>
+  <button data-tab="global"><span aria-hidden="true">🌍</span>Global</button>
+  <button data-tab="metals"><span aria-hidden="true">🪙</span>Gold</button>
+  <button data-tab="news"><span aria-hidden="true">📰</span>News</button>
+  <button data-tab="accuracy"><span aria-hidden="true">🎯</span>Accuracy</button>
+</nav>
+
+<div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+  <div class="sheet-inner">
+    <div class="sheet-head">
+      <button class="icon-btn" id="sheetClose" aria-label="Close">✕</button>
+      <div>
+        <h2 id="sheetTitle"></h2>
+        <p class="muted small" id="sheetSub"></p>
+      </div>
+    </div>
+    <div class="price-row" id="sheetPrice"></div>
+    <div class="chart-controls">
+      <div class="seg" id="rangeSeg">
+        <button data-r="22">1M</button><button data-r="66" class="on">3M</button><button data-r="132">6M</button><button data-r="252">1Y</button><button data-r="520">2Y</button>
+      </div>
+      <div class="seg" id="typeSeg">
+        <button data-t="candle" class="on">Candles</button><button data-t="line">Line</button>
+      </div>
+    </div>
+    <div class="chart-legend" id="chartLegend"></div>
+    <div class="chart" id="chart"></div>
+    <div id="sheetPred"></div>
+    <div id="sheetIndicators"></div>
+    <h3>Related news</h3>
+    <ul class="news" id="sheetNews"></ul>
+  </div>
+</div>
+</body>
+</html>
