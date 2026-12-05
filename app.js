@@ -30,7 +30,10 @@
   function pill(p) {
     if (!p) return `<span class="pill neutral">no model</span>`;
     const up = Math.round(p.prob_up * 100);
-    if (p.call === "neutral") return `<span class="pill neutral" title="No clear signal">• ${up}% up</span>`;
+    if (p.call === "neutral") {
+      const why = p.edge != null && p.edge <= 0 ? "Model had no edge in testing" : "Too close to 50/50";
+      return `<span class="pill neutral" title="${why}">• ${p.edge != null && p.edge <= 0 ? "no edge" : up + "% up"}</span>`;
+    }
     return p.call === "up"
       ? `<span class="pill up" title="Chance of closing higher">▲ ${up}% up</span>`
       : `<span class="pill down" title="Chance of closing lower">▼ ${100 - up}% down</span>`;

@@ -27,6 +27,8 @@ IST = timezone(timedelta(hours=5, minutes=30))
 TEST_DAYS = 250          # ~1 trading year held out to measure accuracy honestly
 NEWS_TILT_MAX = 0.04     # news can move a probability by at most 4 points
 NEUTRAL_BAND = 0.03      # |p - 0.5| below this is shown as "no clear signal"
+PROB_CAP = 0.85          # never show more than 85% confidence
+MAX_PER_SOURCE = 20      # stop one aggregator from flooding the news list
 
 
 # ----------------------------------------------------------------- prices
@@ -244,12 +246,13 @@ def fetch_news(demo: bool) -> list[dict]:
                     title, src = title.rsplit(" - ", 1)
                 if title:
                     raw.append((src, title, e.get("link", ""), topic, when))
-    seen, items = set(), []
+    seen, items, per_src = set(), [], {}
     for src, title, link, topic, when in sorted(raw, key=lambda x: x[4], reverse=True):
         norm = re.sub(r"[^a-z0-9 ]", "", title.lower())[:80]
-        if norm in seen:
+        if norm in seen or per_src.get(src, 0) >= MAX_PER_SOURCE:
             continue
         seen.add(norm)
+        per_src[src] = per_src.get(src, 0) + 1
         low = f" {title.lower()} "
         tags = [k for k, words in KEYWORDS.items() if any(w in low for w in words)]
         items.append({"title": title, "link": link, "source": src, "topic": topic,
@@ -333,12 +336,18 @@ def main() -> None:
             m = fit_predict(feats, c, h)
             if not m:
                 continue
-            p = min(0.95, max(0.05, m["prob_up"] + tilt))
-            call = "neutral" if abs(p - 0.5) < NEUTRAL_BAND else ("up" if p > 0.5 else "down")
+            # Cap extremes: a daily market model that says 95% is overconfident, not insightful.
+            p = min(PROB_CAP, max(1 - PROB_CAP, m["prob_up"] + tilt))
+            edge = m["test_accuracy"] - m["baseline_accuracy"]
+            # Only make a directional call where the model beat the lazy guess in testing.
+            if edge <= 0 or abs(p - 0.5) < NEUTRAL_BAND:
+                call = "neutral"
+            else:
+                call = "up" if p > 0.5 else "down"
             band = a_atr * math.sqrt(h)
             pred_out[f"h{h}"] = {
                 "prob_up": r(p, 3), "model_prob_up": r(m["prob_up"], 3), "news_tilt": r(tilt, 3),
-                "call": call, "range_low": r(last - band), "range_high": r(last + band),
+                "call": call, "edge": r(edge, 3), "range_low": r(last - band), "range_high": r(last + band),
                 "test_accuracy": r(m["test_accuracy"], 3), "baseline_accuracy": r(m["baseline_accuracy"], 3),
                 "baseline_label": m["baseline_label"], "confident_accuracy": r(m["confident_accuracy"], 3),
                 "confident_share": r(m["confident_share"], 3), "n_test": m["n_test"],
