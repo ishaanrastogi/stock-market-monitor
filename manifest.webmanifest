@@ -1,6 +1,6 @@
 {
-  "name": "Henry's Market Monitor",
-  "short_name": "Markets",
+  "name": "Ishaan's Dashboard",
+  "short_name": "Ishaan's Dashboard",
   "description": "Daily India, global, gold and silver market monitor with news-driven predictions.",
   "start_url": "./",
   "scope": "./",
