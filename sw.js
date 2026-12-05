@@ -1,16 +1,17 @@
-// Offline support: app shell from cache, data always tried fresh first.
-const CACHE = "mm-v6";
-const SHELL = ["./", "index.html", "style.css", "app.js", "nova.js", "lock.js", "manifest.webmanifest", "assets/icon.svg"];
-self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL))); self.skipWaiting(); });
+// Offline support. Every request goes to the network first (revalidating the browser
+// cache), so a new version shows up on the next open. The cache is only a fallback offline.
+const CACHE = "mm-v7";
+self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => {
-  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))));
-  self.clients.claim();
+  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener("fetch", (e) => {
-  if (e.request.method !== "GET") return;
+  const req = e.request;
+  if (req.method !== "GET") return;
+  const same = new URL(req.url).origin === self.location.origin;
   e.respondWith(
-    fetch(e.request)
-      .then((r) => { if (r.ok) { const copy = r.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); } return r; })
-      .catch(() => caches.match(e.request, { ignoreSearch: true }))
+    fetch(same ? new Request(req, { cache: "no-cache" }) : req)
+      .then((r) => { if (r.ok && same) { const copy = r.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); } return r; })
+      .catch(() => caches.match(req, { ignoreSearch: true }))
   );
 });

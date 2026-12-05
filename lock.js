@@ -61,5 +61,11 @@
   window.addEventListener("pageshow", (e) => { if (e.persisted) lock(); }); // back/forward cache
 
   window.lockDashboard = lock;
+  // Wire the 🔒 button in the header (works on touch and mouse).
+  const wire = () => {
+    const b = document.getElementById("lockBtn");
+    if (b && !b.dataset.wired) { b.dataset.wired = "1"; b.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); lock(); }); }
+  };
+  document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", wire) : wire();
   document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", lock) : lock();
 })();

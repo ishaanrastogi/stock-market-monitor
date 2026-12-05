@@ -393,6 +393,11 @@
 
   const savedTheme = localStorage.getItem("theme"); if (savedTheme) document.documentElement.dataset.theme = savedTheme;
   setTab(localStorage.getItem("tab") || "india");
-  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then((r) => r.update()).catch(() => {});
+    // When a new version takes over, reload once so the new code runs (the lock screen shows again).
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener("controllerchange", () => { if (!reloaded) { reloaded = true; location.reload(); } });
+  }
   load().then(() => { const h = location.hash.slice(1); if (h && byId[h]) { history.replaceState(null, "", location.pathname); openAsset(h); } });
 })();
