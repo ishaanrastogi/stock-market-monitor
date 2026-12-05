@@ -257,3 +257,18 @@ table.calls th { color: var(--text-secondary); font-weight: 500; }
   .nova { align-items: center; }
   .nova-inner { height: 88vh; border-radius: 20px; border: 1px solid #3a2550; }
 }
+
+/* ---------------- PIN lock ---------------- */
+html.locked body > *:not(.lock) { display: none !important; }
+html.locked body { padding: 0; }
+.lock { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 20px;
+  background: radial-gradient(circle at 50% 20%, #3a1550, #0f0a1a 70%); color: #f3eaff; }
+.lock-box { width: 100%; max-width: 320px; text-align: center; }
+.lock-box.shake { animation: shake .35s; }
+@keyframes shake { 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+.lock-face { width: 88px; height: 88px; border-radius: 50%; border: 3px solid #ff6eb4; object-fit: cover; box-shadow: 0 0 24px rgba(194,31,178,.5); }
+.lock h1 { margin: 14px 0 4px; font-size: 22px; }
+.lock .muted { color: #c9b3e0; margin: 0 0 16px; }
+.lock input { width: 100%; text-align: center; font-size: 26px; letter-spacing: .4em; padding: 12px; border-radius: 14px; border: 1px solid #5a3570; background: #1a1128; color: #fff; }
+.lock-err { min-height: 20px; color: #ff8a8a; font-size: 13px; margin: 8px 0; }
+.lock button { width: 100%; padding: 13px; border: 0; border-radius: 14px; font: inherit; font-weight: 700; color: #fff; cursor: pointer; background: linear-gradient(135deg, #7b21ca, #c21fb2); }

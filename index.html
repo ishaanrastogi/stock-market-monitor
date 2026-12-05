@@ -10,6 +10,7 @@
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="assets/icon-192.png">
 <link rel="stylesheet" href="style.css">
+<script src="lock.js"></script>
 <script src="assets/vendor/lightweight-charts.standalone.production.js" defer></script>
 <script src="app.js" defer></script>
 <script src="nova.js" defer></script>
@@ -21,6 +22,7 @@
     <p class="muted small" id="updated">Loading…</p>
   </div>
   <div class="top-actions">
+    <button class="icon-btn" id="lockBtn" aria-label="Lock dashboard" title="Lock" onclick="lockDashboard()">🔒</button>
     <button class="icon-btn" id="themeBtn" aria-label="Switch light or dark theme" title="Theme">◐</button>
     <button class="icon-btn" id="refreshBtn" aria-label="Reload data" title="Reload">↻</button>
   </div>
