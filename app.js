@@ -8,7 +8,7 @@
   const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 
   let DATA = null, TRACK = [], byId = {};
-  const state = { tab: "india", heat: "change", sort: "prob", news: "all", accH: "h1", range: 66, type: "candle", asset: null };
+  const state = { war: "all", warTheme: null, tab: "india", heat: "change", sort: "prob", news: "all", accH: "h1", range: 66, type: "candle", asset: null };
 
   // ---------- formatting
   const CUR = { INR: "₹", USD: "$", GBP: "£", EUR: "€", JPY: "¥", HKD: "HK$", CNY: "¥" };
@@ -49,8 +49,14 @@
   }
 
   // ---------- load
+  function skeleton() {
+    const c = `<div class="card skel"><div></div><div></div><div></div></div>`;
+    $("#indiaIndices").innerHTML = c.repeat(4);
+    $("#indiaStocks").innerHTML = `<div class="row skel"><div></div><div></div></div>`.repeat(6);
+  }
   async function load() {
     $("#updated").textContent = "Loading…";
+    if (!DATA) skeleton();
     try {
       const bust = `?t=${Date.now()}`;
       const [l, t] = await Promise.all([
@@ -69,7 +75,7 @@
   }
 
   function renderAll() {
-    renderMoods(); renderIndia(); renderGlobal(); renderMetals(); renderNews(); renderAccuracy();
+    renderMoods(); renderIndia(); renderGlobal(); renderMetals(); renderNews(); renderWar(); renderAccuracy();
   }
 
   // ---------- mood gauges
@@ -183,6 +189,45 @@
     const seg = (n, col, lab) => n ? `<div style="flex:${n};background:${col}" title="${lab}: ${n}">${lab} ${n}</div>` : "";
     $("#sentBar").innerHTML = all.length ? seg(pos, "var(--up)", "▲") + seg(neu, "var(--neutral)", "•") + seg(neg, "var(--down)", "▼") : "";
     $("#newsList").innerHTML = items.length ? items.slice(0, 120).map(newsItem).join("") : `<li class="empty">No headlines for this filter.</li>`;
+  }
+
+  // ---------- War & conflict
+  const TONE = { "-1": ["down", "▲ Escalation"], "0": ["flat", "• Update"], "1": ["up", "▼ Calming"] };
+  function renderWar() {
+    const w = DATA.war;
+    if (!w) { $("#warList").innerHTML = `<li class="empty">Conflict news appears after the next daily update.</li>`; return; }
+    const t = w.tension, word = t >= 60 ? ["down", "▲ High"] : t >= 35 ? ["flat", "• Elevated"] : ["up", "▼ Calm"];
+    const col = t >= 60 ? "var(--down)" : t >= 35 ? "#d28e05" : "var(--up)";
+    const a = Math.PI * (1 - t / 100), x = 60 + 44 * Math.cos(a), y = 56 - 44 * Math.sin(a);
+    $("#warGauge").innerHTML = `<div class="k">Tension meter</div>
+      <svg viewBox="0 0 120 64" role="img" aria-label="Tension ${t} of 100"><path d="M16 56 A44 44 0 0 1 104 56" fill="none" stroke="var(--surface-2)" stroke-width="10" stroke-linecap="round"/>
+      <path d="M16 56 A44 44 0 0 1 ${x.toFixed(1)} ${y.toFixed(1)}" fill="none" stroke="${col}" stroke-width="10" stroke-linecap="round"/>
+      <text x="60" y="52" text-anchor="middle" font-size="20" font-weight="700" fill="var(--text-primary)">${t}</text></svg>
+      <div class="s ${word[0]}" style="font-weight:650">${word[1]}</div>`;
+    $("#warCounts").innerHTML = `
+      <div class="stat"><div class="k">Last 24 hours</div><div class="v">${w.count_24h}</div><div class="s">conflict headlines</div></div>
+      <div class="stat"><div class="k">Escalation vs calming</div><div class="v">${Math.round(w.escalation_share * 100)}% <span class="muted" style="font-size:14px">/ ${Math.round((w.calming_share || 0) * 100)}%</span></div><div class="s">of last day's headlines</div></div>
+      <div class="stat"><div class="k">India / Global</div><div class="v">${w.india} <span class="muted" style="font-size:14px">/ ${w.global}</span></div><div class="s">headlines, last 2 days</div></div>`;
+    const mv = [["CRUDE", "Oil jumps on supply fears"], ["GOLD_INR", "Safe haven in ₹"], ["USDINR", "Rupee weakens in risk-off"], ["NIFTY50", "Indian stocks"]]
+      .map(([id, why]) => byId[id] ? `<div class="stat tappable" data-id="${id}" role="button" tabindex="0"><div class="k">${esc(byId[id].name)}</div><div class="v ${dir(byId[id].change_pct)}" style="font-size:17px">${pct(byId[id].change_pct)}</div><div class="s">${why}</div></div>` : "");
+    const vix = DATA.context?.VIX, ivix = DATA.context?.INDIAVIX;
+    if (vix) mv.push(`<div class="stat"><div class="k">US fear index (VIX)</div><div class="v ${dir(-vix.change_pct)}" style="font-size:17px">${nf(vix.last)} <span style="font-size:13px">${pct(vix.change_pct)}</span></div><div class="s">Spikes when tension rises</div></div>`);
+    if (ivix) mv.push(`<div class="stat"><div class="k">India VIX</div><div class="v ${dir(-ivix.change_pct)}" style="font-size:17px">${nf(ivix.last)} <span style="font-size:13px">${pct(ivix.change_pct)}</span></div><div class="s">India's fear gauge</div></div>`);
+    $("#warMovers").innerHTML = mv.join("");
+    const inRegion = (w.items || []).filter((n) => state.war === "all" || n.region === state.war);
+    const counts = {};
+    inRegion.forEach((n) => n.themes.forEach((th) => (counts[th] = (counts[th] || 0) + 1)));
+    if (state.warTheme && !counts[state.warTheme]) state.warTheme = null;
+    $("#warThemes").innerHTML = `<button class="chip ${state.warTheme ? "" : "on"}" data-th="">All topics</button>` +
+      Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([th, c]) => `<button class="chip ${state.warTheme === th ? "on" : ""}" data-th="${esc(th)}">${esc(th)} <span class="cnt">${c}</span></button>`).join("");
+    const items = inRegion.filter((n) => !state.warTheme || n.themes.includes(state.warTheme));
+    $("#warList").innerHTML = items.length ? items.slice(0, 100).map((n) => {
+      const [c, lbl] = TONE[String(n.tone)] || TONE["0"];
+      const tags = [n.region === "india" ? "🇮🇳 India" : "🌍 Global", ...n.themes.filter((x) => x !== "Other")].map((x) => `<span class="tag">${esc(x)}</span>`).join("");
+      const angles = (n.angles || []).map((x) => `<span class="tag angle">⚡ ${esc(x)}</span>`).join("");
+      return `<li><a href="${esc(safeUrl(n.link))}" target="_blank" rel="noopener noreferrer">${esc(n.title)}</a>
+        <div class="meta"><span class="${c}">${lbl}</span><span>${esc(n.source)}</span><span>${ago(n.published)}</span>${tags}${angles}</div></li>`;
+    }).join("") : `<li class="empty">No conflict headlines for this filter.</li>`;
   }
 
   // ---------- Accuracy
@@ -355,18 +400,75 @@
   }
 
   // ---------- events
-  function setTab(t) {
+  // ---------- smooth navigation
+  const TABS = ["india", "global", "metals", "news", "war", "accuracy"];
+  const scrollPos = {};
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function haptic() { try { navigator.vibrate?.(8); } catch {} }
+  function setTab(t, opts = {}) {
+    if (!TABS.includes(t)) t = "india";
+    const prev = state.tab;
+    if (prev) scrollPos[prev] = window.scrollY;
     state.tab = t;
     $$(".tabbar button").forEach((b) => b.classList.toggle("on", b.dataset.tab === t));
-    $$(".view").forEach((v) => (v.hidden = v.dataset.view !== t));
-    window.scrollTo({ top: 0 });
+    const dirn = TABS.indexOf(t) >= TABS.indexOf(prev) ? "from-right" : "from-left";
+    $$(".view").forEach((v) => {
+      const show = v.dataset.view === t;
+      v.hidden = !show;
+      v.classList.remove("enter", "from-left", "from-right");
+      if (show && prev !== t && !reduceMotion && !opts.instant) { void v.offsetWidth; v.classList.add("enter", dirn); }
+    });
+    window.scrollTo({ top: scrollPos[t] || 0, behavior: "instant" });
     localStorage.setItem("tab", t);
+    if (prev !== t && !opts.instant) haptic();
   }
+
+  // Swipe left/right on the page to change tabs (ignored inside sideways-scrolling areas and charts).
+  (() => {
+    let x0 = 0, y0 = 0, t0 = 0, ok = false;
+    document.addEventListener("touchstart", (e) => {
+      const tgt = e.target;
+      ok = e.touches.length === 1 && !tgt.closest(".chips, .table-wrap, .chart, .sheet, .nova, .lock, .tabbar, .heatmap, input, select, .seg");
+      if (!ok) return;
+      x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now();
+    }, { passive: true });
+    document.addEventListener("touchend", (e) => {
+      if (!ok) return; ok = false;
+      const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
+      if (Date.now() - t0 > 600 || Math.abs(dx) < 70 || Math.abs(dy) > Math.abs(dx) * 0.6) return;
+      const i = TABS.indexOf(state.tab) + (dx < 0 ? 1 : -1);
+      if (i >= 0 && i < TABS.length) setTab(TABS[i]);
+    }, { passive: true });
+  })();
+
+  // Drag the detail sheet down to close it.
+  (() => {
+    const inner = $("#sheet .sheet-inner");
+    let y0 = 0, dy = 0, drag = false;
+    inner.addEventListener("touchstart", (e) => {
+      if (inner.scrollTop > 0 || e.target.closest(".chart")) return;
+      drag = true; dy = 0; y0 = e.touches[0].clientY; inner.style.transition = "none";
+    }, { passive: true });
+    inner.addEventListener("touchmove", (e) => {
+      if (!drag) return;
+      dy = Math.max(0, e.touches[0].clientY - y0);
+      if (dy > 0) inner.style.transform = `translateY(${dy}px)`;
+    }, { passive: true });
+    inner.addEventListener("touchend", () => {
+      if (!drag) return; drag = false;
+      inner.style.transition = "transform .2s ease";
+      if (dy > 110) { inner.style.transform = "translateY(100%)"; setTimeout(() => { closeSheet(); inner.style.transform = ""; inner.style.transition = ""; }, 180); }
+      else inner.style.transform = "";
+    });
+  })();
   document.addEventListener("click", (e) => {
     const tab = e.target.closest(".tabbar button"); if (tab) return setTab(tab.dataset.tab);
+    if (e.target.closest(".seg button, .chip")) haptic();
     const item = e.target.closest("[data-id]"); if (item && !e.target.closest("a")) return openAsset(item.dataset.id);
     const hm = e.target.closest("#heatMode button"); if (hm) { state.heat = hm.dataset.mode; $$("#heatMode button").forEach((b) => b.classList.toggle("on", b === hm)); return renderIndia(); }
     const nf_ = e.target.closest("#newsFilters .chip"); if (nf_) { state.news = nf_.dataset.f; $$("#newsFilters .chip").forEach((b) => b.classList.toggle("on", b === nf_)); return renderNews(); }
+    const wr = e.target.closest("#warRegion button"); if (wr) { state.war = wr.dataset.r; $$("#warRegion button").forEach((b) => b.classList.toggle("on", b === wr)); haptic(); return renderWar(); }
+    const wt = e.target.closest("#warThemes .chip"); if (wt) { state.warTheme = wt.dataset.th || null; haptic(); return renderWar(); }
     const ah = e.target.closest("#accHorizon button"); if (ah) { state.accH = ah.dataset.h; $$("#accHorizon button").forEach((b) => b.classList.toggle("on", b === ah)); return renderAccuracy(); }
     const rg = e.target.closest("#rangeSeg button"); if (rg) { state.range = +rg.dataset.r; $$("#rangeSeg button").forEach((b) => b.classList.toggle("on", b === rg)); return drawChart(); }
     const ty = e.target.closest("#typeSeg button"); if (ty) { state.type = ty.dataset.t; $$("#typeSeg button").forEach((b) => b.classList.toggle("on", b === ty)); return drawChart(); }
@@ -392,7 +494,7 @@
   window.MarketData = { get: () => DATA, track: () => TRACK, openAsset: () => (state.asset ? byId[state.asset]?.name : null) };
 
   const savedTheme = localStorage.getItem("theme"); if (savedTheme) document.documentElement.dataset.theme = savedTheme;
-  setTab(localStorage.getItem("tab") || "india");
+  setTab(localStorage.getItem("tab") || "india", { instant: true });
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then((r) => r.update()).catch(() => {});
     // When a new version takes over, reload once so the new code runs (the lock screen shows again).

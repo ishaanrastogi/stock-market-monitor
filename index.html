@@ -9,11 +9,11 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="assets/icon-192.png">
-<link rel="stylesheet" href="style.css?v=10">
-<script src="lock.js?v=10"></script>
+<link rel="stylesheet" href="style.css?v=11">
+<script src="lock.js?v=11"></script>
 <script src="assets/vendor/lightweight-charts.standalone.production.js" defer></script>
-<script src="app.js?v=10" defer></script>
-<script src="nova.js?v=10" defer></script>
+<script src="app.js?v=11" defer></script>
+<script src="nova.js?v=11" defer></script>
 </head>
 <body>
 <header class="topbar">
@@ -88,6 +88,25 @@
     <ul class="news" id="newsList"></ul>
   </section>
 
+  <section class="view" id="view-war" data-view="war" hidden>
+    <h2>War &amp; conflict watch</h2>
+    <div class="war-top">
+      <div class="stat war-gauge" id="warGauge"></div>
+      <div class="war-counts" id="warCounts"></div>
+    </div>
+    <p class="muted small">Tension is based on how many conflict headlines came out in the last 24 hours and how many point to escalation rather than calm. It is a rough news gauge, not a risk forecast.</p>
+    <h2>What conflict news usually moves</h2>
+    <div class="grid stats" id="warMovers"></div>
+    <div class="section-head">
+      <h2>Headlines</h2>
+      <div class="seg" id="warRegion">
+        <button class="on" data-r="all">All</button><button data-r="india">🇮🇳 India</button><button data-r="global">🌍 Global</button>
+      </div>
+    </div>
+    <div class="chips" id="warThemes"></div>
+    <ul class="news" id="warList"></ul>
+  </section>
+
   <section class="view" id="view-accuracy" data-view="accuracy" hidden>
     <h2>How right have the predictions been?</h2>
     <div class="grid stats" id="liveStats"></div>
@@ -108,7 +127,7 @@
 
   <footer class="disclaimer">
     <p><strong>Not financial advice.</strong> Predictions are probabilities from statistical models and news sentiment. Markets are noisy; no model is right every day. Use this to learn and to spot trends, not to bet money you can't afford to lose.</p>
-    <p class="muted small">Data: Yahoo Finance prices; headlines from Economic Times, Moneycontrol, Livemint, Business Standard, BusinessLine, CNBC and Google News. Updates twice a day on trading days. App version 10.</p>
+    <p class="muted small">Data: Yahoo Finance prices; headlines from Economic Times, Moneycontrol, Livemint, Business Standard, BusinessLine, CNBC, BBC, Al Jazeera, The Hindu and Google News. Updates twice a day on trading days. App version 11.</p>
   </footer>
 </main>
 
@@ -117,6 +136,7 @@
   <button data-tab="global"><span aria-hidden="true">🌍</span>Global</button>
   <button data-tab="metals"><span aria-hidden="true">🪙</span>Gold</button>
   <button data-tab="news"><span aria-hidden="true">📰</span>News</button>
+  <button data-tab="war"><span aria-hidden="true">🛡️</span>War</button>
   <button data-tab="accuracy"><span aria-hidden="true">🎯</span>Accuracy</button>
 </nav>
 

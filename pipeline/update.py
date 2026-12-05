@@ -18,7 +18,8 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).parent))
-from config import ASSETS, CONTEXT, DERIVED, KEYWORDS, NEWS_FEEDS  # noqa: E402
+from config import (ASSETS, ATTACK_WORDS, CALMING, CONTEXT, DERIVED, ESCALATION, INDIA_WORDS, KEYWORDS, MARKET_ANGLE, NEWS_FEEDS,  # noqa: E402
+                    WAR_EXCLUDE, WAR_FEEDS, WAR_THEMES, WAR_WORDS)
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
@@ -213,7 +214,32 @@ FIN_LEXICON = {
 }
 
 
-def fetch_news(demo: bool) -> list[dict]:
+WAR_RE = re.compile(WAR_WORDS, re.I)
+WAR_EX = re.compile(WAR_EXCLUDE, re.I)
+
+
+ATTACK_RE = re.compile(ATTACK_WORDS, re.I)
+
+
+def is_war(title: str) -> bool:
+    if WAR_EX.search(title):
+        return False
+    if WAR_RE.search(title):
+        return True
+    low = f" {title.lower()} "
+    hot_spot = any(w in low for k, words in WAR_THEMES.items() for w in words)
+    return hot_spot and bool(ATTACK_RE.search(title))
+
+
+def war_tone(title: str) -> int:
+    """+1 calming, -1 escalation, 0 neutral update."""
+    low = title.lower()
+    esc = sum(w in low for w in ESCALATION)
+    calm = sum(w in low for w in CALMING)
+    return 1 if calm > esc else -1 if esc > calm else 0
+
+
+def fetch_news(demo: bool) -> tuple[list[dict], list[dict]]:
     from vaderSentiment.vaderSentiment import SentimentIntensityAnalyzer
 
     sia = SentimentIntensityAnalyzer()
@@ -221,21 +247,25 @@ def fetch_news(demo: bool) -> list[dict]:
     if demo:
         raw = [("Demo", "Sensex surges 600 points as banks rally", "https://example.com/1", "india", datetime.now(timezone.utc)),
                ("Demo", "Gold slips as dollar firms ahead of Fed", "https://example.com/2", "metal", datetime.now(timezone.utc)),
-               ("Demo", "Wall Street ends higher on tech gains", "https://example.com/3", "global", datetime.now(timezone.utc))]
+               ("Demo", "Wall Street ends higher on tech gains", "https://example.com/3", "global", datetime.now(timezone.utc)),
+               ("Demo", "Oil jumps as missile strikes escalate conflict in Middle East", "https://example.com/4", "war:global", datetime.now(timezone.utc)),
+               ("Demo", "Indian Army on alert after border clash along LAC in Ladakh", "https://example.com/5", "war:india", datetime.now(timezone.utc)),
+               ("Demo", "Russia Ukraine ceasefire talks resume in Geneva", "https://example.com/6", "war:global", datetime.now(timezone.utc))]
     else:
         import feedparser
         import requests
 
         raw = []
         cutoff = datetime.now(timezone.utc) - timedelta(hours=48)
-        for source, url, topic in NEWS_FEEDS:
+        feeds = NEWS_FEEDS + [(s_, u_, "war:" + t_) for s_, u_, t_ in WAR_FEEDS]
+        for source, url, topic in feeds:
             try:
                 r = requests.get(url, timeout=15, headers={"User-Agent": "Mozilla/5.0 (stock-market-monitor)"})
                 feed = feedparser.parse(r.content)
             except Exception as e:  # one dead feed must not stop the run
                 print(f"news feed failed: {url}: {e}", file=sys.stderr)
                 continue
-            for e in feed.entries[:40]:
+            for e in feed.entries[:60]:
                 t = e.get("published_parsed") or e.get("updated_parsed")
                 when = datetime(*t[:6], tzinfo=timezone.utc) if t else datetime.now(timezone.utc)
                 if when < cutoff:
@@ -246,19 +276,33 @@ def fetch_news(demo: bool) -> list[dict]:
                     title, src = title.rsplit(" - ", 1)
                 if title:
                     raw.append((src, title, e.get("link", ""), topic, when))
-    seen, items, per_src = set(), [], {}
+    seen, items, war, per_src = set(), [], [], {}
     for src, title, link, topic, when in sorted(raw, key=lambda x: x[4], reverse=True):
         norm = re.sub(r"[^a-z0-9 ]", "", title.lower())[:80]
-        if norm in seen or per_src.get(src, 0) >= MAX_PER_SOURCE:
+        if norm in seen:
+            continue
+        from_war_feed = topic.startswith("war:")
+        war_hit = is_war(title)
+        if from_war_feed and not war_hit:
+            continue  # broad world feeds: keep only real conflict stories
+        bucket = "war" if war_hit else "mkt"
+        if per_src.get((src, bucket), 0) >= MAX_PER_SOURCE:
             continue
         seen.add(norm)
-        per_src[src] = per_src.get(src, 0) + 1
+        per_src[(src, bucket)] = per_src.get((src, bucket), 0) + 1
         low = f" {title.lower()} "
-        tags = [k for k, words in KEYWORDS.items() if any(w in low for w in words)]
-        items.append({"title": title, "link": link, "source": src, "topic": topic,
-                      "published": when.isoformat(), "sentiment": round(sia.polarity_scores(title)["compound"], 3),
-                      "assets": tags})
-    return items[:250]
+        sent = round(sia.polarity_scores(title)["compound"], 3)
+        if war_hit:
+            themes = [k for k, words in WAR_THEMES.items() if any(w in low for w in words)] or ["Other"]
+            india = any(w in low for w in INDIA_WORDS) or topic == "war:india"
+            war.append({"title": title, "link": link, "source": src, "published": when.isoformat(), "tone": war_tone(title),
+                        "region": "india" if india else "global", "themes": themes,
+                        "angles": [k for k, words in MARKET_ANGLE.items() if any(w in low for w in words)]})
+        if not from_war_feed:
+            tags = [k for k, words in KEYWORDS.items() if any(w in low for w in words)]
+            items.append({"title": title, "link": link, "source": src, "topic": topic,
+                          "published": when.isoformat(), "sentiment": sent, "assets": tags})
+    return items[:250], war[:150]
 
 
 def news_sentiment(items: list[dict], key: str | None = None, topic: str | None = None) -> tuple[float, int]:
@@ -276,6 +320,25 @@ def news_sentiment(items: list[dict], key: str | None = None, topic: str | None 
         s_sum += w * it["sentiment"]
         n += 1
     return (s_sum / w_sum if w_sum else 0.0), n
+
+
+def war_summary(items: list[dict]) -> dict:
+    now = datetime.now(timezone.utc)
+    recent = [i for i in items if (now - datetime.fromisoformat(i["published"])).total_seconds() < 86400]
+    neg = [i for i in recent if i["tone"] < 0]
+    neg_share = len(neg) / len(recent) if recent else 0.0
+    # Tension 0-100: half from how negative the last day's conflict headlines are, half from how many there are.
+    calm_share = sum(1 for i in recent if i["tone"] > 0) / len(recent) if recent else 0.0
+    tension = round(100 * max(0.0, min(1.0, 0.55 * neg_share - 0.25 * calm_share + 0.45 * min(1.0, len(recent) / 80) + 0.1)))
+    themes: dict[str, int] = {}
+    for i in items:
+        for t in i["themes"]:
+            themes[t] = themes.get(t, 0) + 1
+    return {
+        "tension": tension, "count_24h": len(recent), "escalation_share": round(neg_share, 3), "calming_share": round(calm_share, 3),
+        "india": sum(1 for i in items if i["region"] == "india"), "global": sum(1 for i in items if i["region"] == "global"),
+        "themes": dict(sorted(themes.items(), key=lambda kv: -kv[1])), "items": items,
+    }
 
 
 # ---------------------------------------------------------- track record
@@ -314,8 +377,8 @@ def main() -> None:
 
     prices = fetch_prices(args.demo)
     add_derived(prices)
-    news = fetch_news(args.demo)
-    print(f"prices for {len(prices)} series, {len(news)} headlines")
+    news, war_news = fetch_news(args.demo)
+    print(f"prices for {len(prices)} series, {len(news)} headlines, {len(war_news)} conflict headlines")
 
     catalog = {k: (v[1], v[2], v[3]) for k, v in ASSETS.items()}
     catalog |= {k: (v[0], "metal", "INR") for k, v in DERIVED.items()}
@@ -407,6 +470,7 @@ def main() -> None:
         "context": {k: ctx(k) for k in CONTEXT},
         "mood": mood,
         "news": news,
+        "war": war_summary(war_news),
     }
     (DATA / "latest.json").write_text(json.dumps(latest, ensure_ascii=False, separators=(",", ":")))
     print(f"wrote {len(assets)} assets, {len(preds)} predictions, {len(track)} tracked")

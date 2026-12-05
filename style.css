@@ -152,7 +152,7 @@ table.calls th { color: var(--text-secondary); font-weight: 500; }
 .disclaimer p { margin: 0 0 6px; }
 
 .tabbar {
-  position: fixed; bottom: 0; left: 0; right: 0; z-index: 6; display: grid; grid-template-columns: repeat(5, 1fr);
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 6; display: grid; grid-template-columns: repeat(6, 1fr);
   background: var(--surface-1); border-top: 1px solid var(--border); padding-bottom: env(safe-area-inset-bottom);
 }
 .tabbar button { border: 0; background: none; padding: 8px 0 10px; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11.5px; color: var(--text-secondary); cursor: pointer; min-height: 56px; }
@@ -281,3 +281,39 @@ html.locked body { padding: 0; }
 .lock-pad button:active { background: rgba(255,255,255,.28); }
 .lock-pad button[data-k="⌫"] { background: transparent; font-size: 24px; }
 @media (max-height: 700px) { .lock-clock { font-size: 48px; } .lock-pad button { width: 62px; height: 62px; } .lock-pad { grid-template-columns: repeat(3, 62px); gap: 10px 20px; } .lock-date { margin-bottom: 12px; } }
+
+
+/* ---------------- War section ---------------- */
+.war-top { display: grid; grid-template-columns: 150px 1fr; gap: 10px; }
+.war-gauge { text-align: center; }
+.war-gauge svg { width: 100%; max-width: 130px; display: block; margin: 4px auto 0; }
+.war-counts { display: grid; gap: 8px; }
+.war-counts .stat { padding: 8px 12px; }
+.war-counts .v { font-size: 18px; }
+.chip .cnt { opacity: .7; font-size: 11.5px; margin-left: 3px; }
+.tag.angle { background: color-mix(in srgb, #f2a600 22%, transparent); }
+.stat.tappable { cursor: pointer; }
+@media (max-width: 360px) { .war-top { grid-template-columns: 1fr; } }
+
+/* ---------------- Smoothness ---------------- */
+html { scroll-behavior: smooth; }
+button, a, .card, .row, .heat, .bar-row, .dp-row, .chip, .stat.tappable { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.sheet-inner, .nova-msgs, .chips { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.view.enter { animation: viewIn .26s cubic-bezier(.2,.8,.2,1); }
+.view.enter.from-right { --dx: 24px; } .view.enter.from-left { --dx: -24px; }
+@keyframes viewIn { from { opacity: 0; transform: translateX(var(--dx, 0)); } to { opacity: 1; transform: none; } }
+.card, .row, .stat, .news li, .heat { transition: transform .12s ease, background-color .2s ease, box-shadow .2s ease; }
+@media (hover: hover) { .card:hover, .row:hover, .stat.tappable:hover { box-shadow: 0 4px 16px rgba(0,0,0,.18); transform: translateY(-1px); } }
+.heat:active, .stat.tappable:active, .news li:active { transform: scale(.98); }
+.seg button, .chip, .tabbar button { transition: background-color .18s ease, color .18s ease, transform .1s ease; }
+.seg button:active, .chip:active { transform: scale(.95); }
+.tabbar button { position: relative; }
+.tabbar button::after { content: ""; position: absolute; top: 0; left: 30%; right: 30%; height: 3px; border-radius: 0 0 3px 3px; background: var(--accent); transform: scaleX(0); transition: transform .22s ease; }
+.tabbar button.on::after { transform: scaleX(1); }
+.tabbar button.on span { animation: pop .25s ease; }
+@keyframes pop { 50% { transform: scale(1.18); } }
+.sheet-inner { will-change: transform; }
+.skel div { height: 12px; border-radius: 6px; margin: 8px 0; background: linear-gradient(90deg, var(--surface-2) 25%, var(--border) 50%, var(--surface-2) 75%); background-size: 200% 100%; animation: shimmer 1.2s infinite; }
+.card.skel { min-height: 140px; } .card.skel div:nth-child(2) { width: 60%; height: 20px; } .row.skel div:last-child { width: 40%; }
+@keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }

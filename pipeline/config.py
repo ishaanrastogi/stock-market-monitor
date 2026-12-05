@@ -118,3 +118,53 @@ KEYWORDS = {
     "GOLD_INR": ["gold"],
     "SILVER_INR": ["silver"],
 }
+
+# ------------------------------------------------------------------ war / conflict news
+WAR_FEEDS = [
+    ("Google News", gnews("war"), "global"),
+    ("Google News", gnews("Russia Ukraine war"), "global"),
+    ("Google News", gnews("Israel Gaza Iran conflict"), "global"),
+    ("Google News", gnews("Middle East Red Sea attack"), "global"),
+    ("Google News", gnews("military conflict missile strike"), "global"),
+    ("Google News", gnews("Taiwan China military"), "global"),
+    ("Google News", gnews("geopolitical tensions markets oil gold"), "global"),
+    ("Google News", gnews("India Pakistan border"), "india"),
+    ("Google News", gnews("India China border LAC"), "india"),
+    ("Google News", gnews("Indian Army operation"), "india"),
+    ("Google News", gnews("Kashmir terror attack"), "india"),
+    ("Google News", gnews("India defence news"), "india"),
+    ("BBC World", "https://feeds.bbci.co.uk/news/world/rss.xml", "global"),
+    ("Al Jazeera", "https://www.aljazeera.com/xml/rss/all.xml", "global"),
+    ("The Hindu", "https://www.thehindu.com/news/national/feeder/default.rss", "india"),
+]
+
+# A headline counts as war/conflict news if it matches WAR_WORDS and none of WAR_EXCLUDE.
+WAR_WORDS = r"\b(war|wars|warfare|military|missile|missiles|airstrikes?|air strikes?|drone attacks?|drone strikes?|troops|soldiers|army|armed forces|ceasefire|cease-fire|truce|invasion|invade[sd]?|shelling|artillery|border clash|clashes|terror attack|terrorists?|militants?|insurgents?|nuclear threat|hostilities|bombing|bombed|bombardment|naval|warships?|frontline|offensive|counter-offensive|hostages?|killed in (an? )?(attack|strike)|retaliat\w*|escalat\w*|conflict)\b"
+WAR_EXCLUDE = r"\b(price war|trade war|tariff war|talent war|war of words|star wars|bidding war|format war|console war|war room|warner|cold war-era cinema)\b"
+
+WAR_THEMES = {
+    "Russia–Ukraine": ["russia", "ukrain", "kyiv", "kiev", "moscow", "putin", "zelensky", "kremlin", "donbas", "crimea"],
+    "Middle East": ["middle east", "israel", "gaza", "hamas", "hezbollah", "iran", "tehran", "lebanon", "houthi", "red sea", "yemen", "syria", "west bank", "idf"],
+    "India–Pakistan": ["pakistan", "kashmir", " loc ", "line of control", "islamabad", "pok ", "jammu"],
+    "India–China": ["lac", "ladakh", "arunachal", "galwan", "doklam", "china border", "chinese troops"],
+    "Taiwan & S. China Sea": ["taiwan", "south china sea", "philippine"],
+    "Korea": ["north korea", "pyongyang", "kim jong"],
+    "Africa": ["sudan", "congo", "sahel", "somalia", "ethiopia", "libya", "nigeria"],
+}
+INDIA_WORDS = ["india", "indian", "kashmir", "pakistan", "ladakh", "arunachal", "manipur", "naxal", "maoist", " lac", " loc ",
+               "iaf", "drdo", "rajnath", "new delhi", "jammu", "punjab border", "bsf", "crpf", "indian army", "indian navy"]
+MARKET_ANGLE = {
+    "Oil": ["oil", "crude", "brent", "opec", "strait of hormuz", "tanker", "red sea", "shipping"],
+    "Gold": ["gold", "safe haven", "safe-haven"],
+    "Stocks": ["stocks", "sensex", "nifty", "markets", "investors", "shares", "wall street"],
+    "Defence stocks": ["defence stocks", "defense stocks", "hal ", "bel ", "bharat dynamics", "mazagon", "defence order", "arms deal"],
+    "Rupee": ["rupee", "forex"],
+}
+
+# Conflict headlines that name a hot spot (see WAR_THEMES) and use one of these verbs also count.
+ATTACK_WORDS = r"\b(strikes?|struck|attacks?|attacked|raids?|killed|kills|dead|fighting|fire|fired|shot down|intercept\w*|blast|explosion|siege)\b"
+# Words that signal escalation vs calming, used for the tension meter instead of generic sentiment.
+ESCALATION = ["killed", "dead", "deaths", "attack", "strike", "missile", "bomb", "shelling", "escalat", "invasion", "invade",
+              "clash", "offensive", "retaliat", "drone", "explosion", "blast", "casualt", "warn", "threat", "mobiliz", "nuclear", "siege", "hostage"]
+CALMING = ["ceasefire", "cease-fire", "truce", "peace", "talks", "de-escalat", "deescalat", "withdraw", "pull back", "agreement",
+           "deal", "release", "humanitarian", "aid", "negotiat", "diplomac", "calm"]

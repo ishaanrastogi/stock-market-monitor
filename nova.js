@@ -28,6 +28,7 @@
     "Should I watch gold or silver?",
     "Top gainers and losers?",
     "What's the news saying?",
+    "Any war news I should know?",
     "How accurate are your predictions?",
   ];
 
@@ -109,6 +110,16 @@
     $("#novaForm").onsubmit = (e) => { e.preventDefault(); const t = $("#novaText").value.trim(); if (t) { $("#novaText").value = ""; ask(t); } };
     $("#novaMic").onclick = toggleMic;
     el.addEventListener("click", (e) => { if (e.target === el) close(); });
+    // Swipe down on Nova's picture to close the panel.
+    const hero = el.querySelector(".nova-hero"), inner = el.querySelector(".nova-inner");
+    let y0 = 0, dy = 0;
+    hero.addEventListener("touchstart", (e) => { y0 = e.touches[0].clientY; dy = 0; inner.style.transition = "none"; }, { passive: true });
+    hero.addEventListener("touchmove", (e) => { dy = Math.max(0, e.touches[0].clientY - y0); inner.style.transform = `translateY(${dy}px)`; }, { passive: true });
+    hero.addEventListener("touchend", () => {
+      inner.style.transition = "transform .2s ease";
+      if (dy > 110) { inner.style.transform = "translateY(100%)"; setTimeout(() => { close(); inner.style.transform = ""; inner.style.transition = ""; }, 180); }
+      else inner.style.transform = "";
+    });
     document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !el.hidden) close(); });
     $("#novaModel").value = localStorage.getItem(LS.model) || "llama-3.3-70b-versatile";
     setVoice(voiceOn());
@@ -278,6 +289,12 @@
     const top = (news.length >= 5 ? news : d.news || []).slice(0, 22);
     lines.push("Latest headlines (sentiment -1..1):");
     for (const n of top) lines.push(`- [${n.topic}] ${n.title} (${n.source}, ${n.sentiment})`);
+    const w = d.war;
+    if (w) {
+      lines.push(`War & conflict watch: tension ${w.tension}/100, ${w.count_24h} conflict headlines in 24h (${Math.round(w.escalation_share * 100)}% escalation, ${Math.round((w.calming_share || 0) * 100)}% calming). Topics: ${Object.entries(w.themes || {}).map(([k, v]) => k + " " + v).join(", ")}.`);
+      const wq = /war|conflict|attack|army|military|missile|border|tension|pakistan|china|israel|iran|russia|ukraine|gaza|defen/i.test(question);
+      for (const n of (w.items || []).slice(0, wq ? 18 : 6)) lines.push(`- [conflict, ${n.region}] ${n.title} (${n.source}${n.angles?.length ? ", may affect " + n.angles.join("/") : ""})`);
+    }
     const tr = window.MarketData?.track() || [];
     const done = tr.filter((t) => t.hit === true || t.hit === false);
     if (done.length) lines.push(`Live track record: ${done.filter((t) => t.hit).length} right of ${done.length} resolved calls.`);
@@ -379,7 +396,13 @@ ${ctx}`;
       return `I'm reading ${n.length} headlines: ${pos} positive and ${neg} negative. The latest: ${t}.` + keyHint();
     }
     if (/accura|right|trust|reliable/.test(s)) {
-      const tr = window.MarketData?.track() || [];
+      const w = d.war;
+    if (w) {
+      lines.push(`War & conflict watch: tension ${w.tension}/100, ${w.count_24h} conflict headlines in 24h (${Math.round(w.escalation_share * 100)}% escalation, ${Math.round((w.calming_share || 0) * 100)}% calming). Topics: ${Object.entries(w.themes || {}).map(([k, v]) => k + " " + v).join(", ")}.`);
+      const wq = /war|conflict|attack|army|military|missile|border|tension|pakistan|china|israel|iran|russia|ukraine|gaza|defen/i.test(question);
+      for (const n of (w.items || []).slice(0, wq ? 18 : 6)) lines.push(`- [conflict, ${n.region}] ${n.title} (${n.source}${n.angles?.length ? ", may affect " + n.angles.join("/") : ""})`);
+    }
+    const tr = window.MarketData?.track() || [];
       const done = tr.filter((t) => t.hit === true || t.hit === false);
       const live = done.length ? ` Live so far I've been right on ${done.filter((t) => t.hit).length} of ${done.length} calls.` : " My live track record is just starting, so check the Accuracy tab in a few days.";
       return "In testing on the last year, most of my next-day models landed between 48 and 60 percent right. That's an edge at best, not magic, so I only make a call where I beat a lazy guess." + live;
