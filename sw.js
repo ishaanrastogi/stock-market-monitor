@@ -1,6 +1,6 @@
 // Offline support. Every request goes to the network first (revalidating the browser
 // cache), so a new version shows up on the next open. The cache is only a fallback offline.
-const CACHE = "mm-v9";
+const CACHE = "mm-v10";
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));

@@ -180,12 +180,12 @@
   // Young, warm female voices first. Names differ by device: Mac has Ava/Zoe/Samantha,
   // Android Chrome has Google voices. Sir can override the choice in ⚙ settings.
   const VOICE_PREFS = [/Ava.*(Premium|Enhanced)/i, /Zoe.*(Premium|Enhanced)/i, /Allison.*(Premium|Enhanced)/i, /Samantha.*(Premium|Enhanced)/i,
-    /\bAva\b/i, /\bZoe\b/i, /Allison/i, /Samantha/i, /Google UK English Female/i, /Google US English/i, /Veena/i, /Karen/i, /Tessa/i,
-    /Moira/i, /en-IN.*female/i, /female/i, /Zira/i, /en[-_]IN/i, /en[-_]GB/i, /en[-_]US/i];
+    /\bAva\b/i, /\bZoe\b/i, /Allison/i, /Samantha/i, /Google UK English Female/i, /Google US English/i, /Veena/i, /Aria|Jenny/i,
+    /Shelley/i, /Flo\b/i, /Karen/i, /Tessa/i, /Moira/i, /Sandy/i, /Zira/i, /en[-_]IN/i, /en[-_]GB/i, /en[-_]US/i];
+  // Skip male, elderly and novelty voices (Mac ships many joke voices).
+  const NOT_HER = /\b(Daniel|Alex|Fred|Rishi|Aaron|Arthur|Gordon|Lee|Oliver|Tom|Ralph|Albert|Bruce|David|Mark|Reed|Rocko|Eddy|Grandma|Grandpa|Junior|Kathy|Bad News|Good News|Bahh|Bells|Boing|Bubbles|Cellos|Jester|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Hysterical|Deranged|Pipe Organ|Google UK English Male)\b|(^|\s)male\b/i;
   function femaleVoices() {
-    const vs = (window.speechSynthesis?.getVoices() || []).filter((v) => /^en/i.test(v.lang));
-    const male = /\b(Daniel|Alex|Fred|Rishi|Aaron|Arthur|Gordon|Lee|Oliver|Tom|Ralph|Albert|Bruce|David|Mark|Google UK English Male)\b|male(?!.*female)/i;
-    return vs.filter((v) => !male.test(v.name));
+    return (window.speechSynthesis?.getVoices() || []).filter((v) => /^en/i.test(v.lang) && !NOT_HER.test(v.name));
   }
   function pickVoice() {
     const vs = window.speechSynthesis?.getVoices() || [];
